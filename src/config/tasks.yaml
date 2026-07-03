@@ -1,0 +1,9 @@
+smoke_test:
+  description: >
+    Reply with a single line of valid JSON in the form
+    {"status": "ok", "message": "<short greeting>"} to confirm the Ollama
+    connection through CrewAI is working. Do not include any text besides
+    that JSON object.
+  expected_output: >
+    A single line of valid JSON: {"status": "ok", "message": "<short greeting>"}
+  agent: smoke_tester
