@@ -64,20 +64,51 @@ any step and break the chain. Real market data, `agents.yaml`/`tasks.yaml`
 hardening, and risk validation logic are also later-week work per the
 timeline.
 
+## 5. Download historical BTCUSDT data (Week 2: data understanding)
+
+Fetches free public data from https://data.binance.vision (no API key
+needed) and turns it into snapshots shaped like the Data Agent's expected
+input. The date range is a fixed constant in `src/download_data.py` (not
+"last N days") so repeated runs are reproducible:
+
+```powershell
+.\.venv\Scripts\python.exe src\download_data.py
+.\.venv\Scripts\python.exe src\build_snapshots.py
+```
+
+This writes raw daily kline CSVs to `data/raw/` and one formatted snapshot
+per minute to `data/snapshots/BTCUSDT-1m-<start>-<end>.jsonl`. Both are
+committed to the repo (not gitignored) so the exact dataset used for
+experiments is preserved even if Binance later prunes old history --
+re-run the scripts only if you want to extend/replace the date range.
+
+**Important limitation**: Binance's free historical data only has
+OHLCV/trades, not real historical bid/ask (order book) quotes. `bid` and
+`ask` in each snapshot are approximated from the candle's high-low range
+as a spread proxy (clamped to 5-50 bps), and `recent_trades` are
+synthesized from the candle's volume/trade count rather than being real
+individual trades. This is a documented simplifying assumption for the
+MVP scope, not real market microstructure data.
+
 ## Project layout
 
 ```
 src/
   config/
-    agents.yaml   # 7 agent roles/goals/backstories (Data, Feature, Regime,
-                   Quote, Risk, Simulation, Report)
-    tasks.yaml    # one task per agent, chained via `context`, with strict
-                   JSON output contracts
-    risk.yaml     # inventory/spread/size limits, kill-switch, quote
-                   baseline and regime defaults -- interpolated into
-                   tasks.yaml at kickoff, not hardcoded in Python
-  crew.py         # CrewBase class wiring agents.yaml/tasks.yaml/risk.yaml
-                   together; the Ollama LLM is a single `@llm` factory
-  main.py         # entry point: full 7-agent pipeline on a mock snapshot
-  smoke_test.py   # entry point: Data Agent only, on a mock snapshot
+    agents.yaml     # 7 agent roles/goals/backstories (Data, Feature, Regime,
+                     Quote, Risk, Simulation, Report)
+    tasks.yaml      # one task per agent, chained via `context`, with strict
+                     JSON output contracts
+    risk.yaml       # inventory/spread/size limits, kill-switch, quote
+                     baseline and regime defaults -- interpolated into
+                     tasks.yaml at kickoff, not hardcoded in Python
+  crew.py           # CrewBase class wiring agents.yaml/tasks.yaml/risk.yaml
+                     together; the Ollama LLM is a single `@llm` factory
+  main.py           # entry point: full 7-agent pipeline on a mock snapshot
+  smoke_test.py     # entry point: Data Agent only, on a mock snapshot
+  download_data.py  # downloads raw BTCUSDT klines from data.binance.vision
+  build_snapshots.py # turns raw klines into Data-Agent-ready snapshots
+data/                # committed dataset; regenerate/extend with the two scripts above
+  raw/BTCUSDT/1m/*.csv
+  snapshots/*.jsonl
 ```
