@@ -1,9 +1,116 @@
-smoke_test:
+data_ingestion_task:
   description: >
-    Reply with a single line of valid JSON in the form
-    {"status": "ok", "message": "<short greeting>"} to confirm the Ollama
-    connection through CrewAI is working. Do not include any text besides
-    that JSON object.
+    You are given a raw market snapshot as JSON for BTCUSDT:
+
+    {snapshot}
+
+    Extract exactly these fields and return them as a single line of
+    strict JSON, with no extra text: timestamp, bid, ask, last_price,
+    recent_trades (a list, copied through unchanged). Do not invent or
+    modify any values -- only copy through what is present in the input.
+    If a field is missing, set it to null.
   expected_output: >
-    A single line of valid JSON: {"status": "ok", "message": "<short greeting>"}
-  agent: smoke_tester
+    A single line of strict JSON:
+    {"timestamp": ..., "bid": ..., "ask": ..., "last_price": ..., "recent_trades": [...]}
+  agent: data_agent
+
+feature_extraction_task:
+  description: >
+    Using the structured snapshot fields produced by the Data Agent,
+    compute the following simple features and return them as strict
+    JSON: mid (average of bid and ask), spread_bps (spread as basis
+    points of mid), short_volatility (a simple measure derived only from
+    recent_trades, e.g. the standard deviation of recent trade prices; 0
+    if fewer than 2 trades), and inventory_proxy (echo the current
+    inventory value below).
+
+    Current inventory: {current_inventory}
+  expected_output: >
+    A single line of strict JSON:
+    {"mid": ..., "spread_bps": ..., "short_volatility": ..., "inventory_proxy": ...}
+  agent: feature_agent
+  context:
+    - data_ingestion_task
+
+regime_classification_task:
+  description: >
+    Using the extracted features, classify the current market regime and
+    propose conservative multipliers. Choose regime from "normal",
+    "volatile", or "illiquid". spread_mult and size_mult must be
+    positive numbers, and size_mult must never exceed
+    {risk_max_size_mult}. confidence must be between 0 and 1. If the
+    features look unreliable or incomplete, default to regime "normal",
+    spread_mult 1.0, size_mult {risk_default_size_mult}, and confidence
+    0.5.
+  expected_output: >
+    A single line of strict JSON with exactly these keys:
+    {"regime": "normal", "spread_mult": 1.0, "size_mult": 0.8, "confidence": 0.74}
+  agent: regime_agent
+  context:
+    - feature_extraction_task
+
+quoting_task:
+  description: >
+    Using the regime classification (spread_mult, size_mult) and the
+    features (mid, spread_bps), propose conservative bid/ask quotes.
+    Base half-spread is {base_half_spread_bps} bps of mid, scaled by
+    spread_mult. Base size is {base_size} units, scaled by size_mult.
+    Quotes must be symmetric around mid and size must never be negative.
+  expected_output: >
+    A single line of strict JSON:
+    {"bid_price": ..., "ask_price": ..., "size": ...}
+  agent: quote_agent
+  context:
+    - regime_classification_task
+    - feature_extraction_task
+
+risk_check_task:
+  description: >
+    Validate and, if necessary, correct the proposed quotes against
+    these hard limits: maximum absolute inventory
+    {risk_max_abs_position} {risk_inventory_units}, spread must stay
+    between {risk_min_spread_bps} and {risk_max_spread_bps} bps, and the
+    implied size must never exceed a size_mult of {risk_max_size_mult}.
+    If any limit is violated, correct the quote to the nearest safe
+    value and set risk_violation to true; otherwise false. If conditions
+    are unsafe beyond correction (e.g. required fields are missing), set
+    kill_switch to true and set both prices to null.
+  expected_output: >
+    A single line of strict JSON:
+    {"bid_price": ..., "ask_price": ..., "size": ..., "risk_violation": false, "kill_switch": false}
+  agent: risk_agent
+  context:
+    - quoting_task
+    - feature_extraction_task
+
+simulation_task:
+  description: >
+    Using the risk-checked quotes and the original snapshot fields,
+    simulate whether and how the quotes would have filled against
+    recent_trades and last_price. Report a simple trade log and an
+    estimate of realized/unrealized PnL for this single snapshot. This
+    is paper simulation only -- no real orders are placed.
+  expected_output: >
+    A single line of strict JSON:
+    {"fills": [...], "realized_pnl": ..., "unrealized_pnl": ..., "fill_ratio": ...}
+  agent: simulation_agent
+  context:
+    - risk_check_task
+    - data_ingestion_task
+
+report_task:
+  description: >
+    Write a short markdown summary of this single-snapshot pipeline run:
+    the regime classification, the final quotes, whether any risk
+    violation or kill-switch occurred, and the simulated PnL/fill
+    result. Include a small metrics table with Net PnL, Max Drawdown,
+    Fill Ratio, Mean Absolute Inventory Deviation, and Risk Violations
+    Count (use "n/a" for metrics that cannot be computed from a single
+    snapshot). State clearly that this is a single-snapshot smoke run,
+    not a full backtest.
+  expected_output: >
+    A short markdown report: a few paragraphs plus one metrics table.
+  agent: report_agent
+  context:
+    - simulation_task
+    - regime_classification_task

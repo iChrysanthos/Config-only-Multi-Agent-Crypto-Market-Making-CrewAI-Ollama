@@ -1,0 +1,24 @@
+inventory:
+  max_abs_position: 0.5
+  units: BTC
+
+spread:
+  min_bps: 5
+  max_bps: 200
+
+size:
+  max_mult: 1.5
+
+quote_baseline:
+  base_half_spread_bps: 10
+  base_size: 0.05
+
+defaults:
+  regime: normal
+  spread_mult: 1.0
+  size_mult: 0.8
+  confidence: 0.5
+
+kill_switch:
+  max_consecutive_risk_violations: 3
+  halt_on_missing_snapshot_fields: true
