@@ -6,6 +6,8 @@ import yaml
 from crewai import Agent, Crew, LLM, Process, Task
 from crewai.project import CrewBase, agent, crew, llm, task
 
+from risk_validation import risk_guardrail
+
 CONFIG_DIR = Path(__file__).resolve().parent / "config"
 
 
@@ -86,7 +88,9 @@ class MarketMakingCrew:
 
     @task
     def risk_check_task(self) -> Task:
-        return Task(config=self.tasks_config["risk_check_task"])
+        return Task(
+            config=self.tasks_config["risk_check_task"], guardrail=risk_guardrail
+        )
 
     @task
     def simulation_task(self) -> Task:
