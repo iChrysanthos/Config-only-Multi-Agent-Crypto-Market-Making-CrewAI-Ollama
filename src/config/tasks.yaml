@@ -85,15 +85,26 @@ quoting_task:
 
 risk_check_task:
   description: >
-    Validate and, if necessary, correct the proposed quotes against
-    these hard limits: maximum absolute inventory
+    Original market snapshot for this step, for reference only (do not
+    copy these fields into your output): {snapshot}
+
+    You are given a proposed quote (bid_price, ask_price, size) from the
+    Quote Agent. Your job is to VALIDATE it against these hard limits,
+    not to invent a new quote from scratch: maximum absolute inventory
     {risk_max_abs_position} {risk_inventory_units}, spread must stay
     between {risk_min_spread_bps} and {risk_max_spread_bps} bps, and the
     implied size must never exceed a size_mult of {risk_max_size_mult}.
-    If any limit is violated, correct the quote to the nearest safe
-    value and set risk_violation to true; otherwise false. If conditions
-    are unsafe beyond correction (e.g. required fields are missing), set
-    kill_switch to true and set both prices to null.
+
+    First, check whether the proposed bid_price, ask_price, and size
+    already satisfy every one of these limits. If they do, copy those
+    SAME three numbers through UNCHANGED in your output and set
+    risk_violation to false -- do not recompute or re-derive new
+    bid/ask/size values when the input already complies. Only if a
+    limit is actually violated should you correct the specific value(s)
+    that are out of range to the nearest safe value, leaving anything
+    already compliant untouched, and set risk_violation to true. If
+    conditions are unsafe beyond correction (e.g. required fields are
+    missing), set kill_switch to true and set both prices to null.
 
     Output rules: return ONLY the JSON object on a single line -- no
     markdown code fences, no explanation before or after.

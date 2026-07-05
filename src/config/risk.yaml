@@ -6,6 +6,14 @@ spread:
   min_bps: 5
   max_bps: 200
 
+price_sanity:
+  # Max allowed deviation (bps) of a proposed quote's mid from the
+  # snapshot's real market mid. Distinct from spread limits: this catches
+  # a quote anchored to the wrong absolute price level (e.g. a scale/unit
+  # error), which a spread-bps check alone cannot detect since spread is
+  # relative to the quote's OWN (possibly wrong) mid.
+  max_deviation_bps: 500
+
 size:
   max_mult: 1.5
 

@@ -88,7 +88,7 @@ reliability was never targeted by any of these changes -- only its
 *output* was, via the guardrail that catches its mistakes after the
 fact rather than preventing them.
 
-**Conclusion for the thesis**: these changes are best framed as adding
+**Conclusion after Run 4**: these changes are best framed as adding
 *correctness guarantees* to four of seven pipeline stages (Data, Feature,
 Regime, Quoting), and as a controlled diagnostic experiment that
 localizes the remaining instability to the Risk agent's own arithmetic
@@ -98,3 +98,94 @@ overall instability rate. The natural next test is changing
 already satisfies the limits, return it unchanged" instead of always
 recomputing), or applying the same shape/range guardrail pattern to
 constrain its reasoning more tightly before the code-level clamp runs.
+
+## Run 5: changing the Risk agent's own prompt/behaviour
+
+Following the Run 4 diagnosis, `risk_check_task`'s prompt (`tasks.yaml`)
+was rewritten to stop asking the agent to always recompute a corrected
+quote from scratch. It now instructs the agent to first check whether
+the proposed bid/ask/size already satisfy every limit and, if so, copy
+those exact numbers through **unchanged** -- only correcting the specific
+value(s) that are actually out of range otherwise. The identical
+30-snapshot window was re-run a fifth time.
+
+| Metric | Run 4 (before) | Run 5 (risk prompt changed) |
+|---|---|---|
+| Net PnL | -3994.66 | -23007.54 |
+| Max Drawdown | 4027.82 | 23047.83 |
+| Fill Ratio | 0.2667 | 0.4667 |
+| Mean Absolute Inventory Deviation (BTC) | 0.198167 | 0.238667 |
+| Risk Violations Count | 21/30 (70.0%) | **8/30 (26.7%)** |
+| Kill-Switch Count | 16/30 (53.3%) | **2/30 (6.7%)** |
+
+The core hypothesis was confirmed: Risk Violations Count dropped from
+70.0% to 26.7% and Kill-Switch Count from 53.3% to 6.7% -- by far the
+largest single change observed across all five runs, and it came from
+touching the one stage all four prior rounds of tuning had left alone.
+
+**But a new problem surfaced.** Net PnL and Max Drawdown were an order of
+magnitude larger than in any prior run. A separate diagnostic pass (same
+window, fresh LLM sampling, per-step logging of every quote against the
+snapshot's real mid) showed individually sane quotes throughout and a
+normal-magnitude PnL (~-41) with a similar violation/kill-switch count --
+so this was not a systemic break, but consistent with one (or a
+handful of) outlier steps in the logged run.
+
+**Root cause**: `clamp_quote` only ever checked *relative* properties of
+a quote -- spread width in bps, size vs. the size cap -- never whether
+its absolute price level is anchored to the real market. A quote can
+have a perfectly compliant spread around a completely wrong mid (e.g. an
+LLM scale/arithmetic slip) and pass every existing check. Under Runs
+1-4, `risk_check_task` always recomputed a new quote from scratch, which
+incidentally kept it roughly anchored to a real price context (at the
+cost of flagging many false-positive "violations" whenever its own
+recomputation drifted). Telling it to trust an already-compliant
+upstream quote removed that incidental anchor, so a rare
+absolute-price error could now slip through completely undetected and
+cause a large simulated loss when marked to the real market price.
+
+## Run 6: closing the gap with a price-sanity guardrail
+
+Added `price_sanity.max_deviation_bps` (500 bps / 5%) to `risk.yaml`.
+`risk_check_task`'s own (interpolated) prompt now also embeds the raw
+snapshot via `{snapshot}` -- the same trick `data_ingestion_guardrail`
+already used -- so `risk_guardrail` can recover the snapshot's *real*
+bid/ask, compute a reference mid, and pass it into `clamp_quote`, which
+now kill-switches (safe-halts) any quote whose own mid deviates from
+that reference by more than the configured tolerance, independent of
+what the LLM itself claims. Unit-tested in isolation first (three cases:
+a sane anchored quote, a wildly-wrong-price quote, and a spread-only
+violation) before spending another LLM run to confirm it behaves as
+intended. The identical window was then run a sixth time.
+
+| Metric | Run 5 (before) | Run 6 (+price-sanity guardrail) |
+|---|---|---|
+| Net PnL | -23007.54 | **-52.71** |
+| Max Drawdown | 23047.83 | **106.25** |
+| Fill Ratio | 0.4667 | 0.4667 |
+| Mean Absolute Inventory Deviation (BTC) | 0.238667 | 0.277132 |
+| Risk Violations Count | 8/30 (26.7%) | 12/30 (40.0%) |
+| Kill-Switch Count | 2/30 (6.7%) | 1/30 (3.3%) |
+
+Net PnL and Max Drawdown returned to a realistic magnitude while the
+Fill Ratio improvement from Run 5 was preserved. Risk Violations Count
+is somewhat higher than Run 5's own figure -- expected, since (a) this is
+a different stochastic LLM run, and comparing two agentic runs directly
+conflates any guardrail effect with ordinary sampling noise (as already
+seen between Runs 1-4), and (b) the new check now correctly flags a
+class of quote it previously missed entirely, rather than silently
+letting it through. Both Run 5 and Run 6 remain far below the ~70%
+violation / ~50% kill-switch rate seen in Runs 2-4.
+
+**Conclusion after Runs 5-6**: the diagnostic localization from Run 4
+was correct and actionable -- directly changing `risk_check_task`'s
+prompt produced the single largest improvement of the whole tuning
+arc -- but acting on it uncovered a previously-latent gap in the
+code-level guardrail itself (no absolute-price anchor check), which
+would not have been found without actually implementing the fix and
+running it against real LLM output. This is consistent with the
+thesis's central argument in a stronger form: safety in this
+architecture is a property of the *code*, not of the LLM's reasoning --
+but that code-level safety net is itself something that has to be
+iteratively hardened against failure modes not anticipated up front, not
+a one-shot guarantee.
