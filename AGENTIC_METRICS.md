@@ -4,13 +4,13 @@ Same 30-snapshot contiguous window (2026-06-11T22:40:00+00:00 to 2026-06-11T23:0
 
 | Metric | Baseline A | Agentic B |
 |---|---|---|
-| Net PnL | 0.00 | -52.71 |
-| Max Drawdown | 0.00 | 106.25 |
+| Net PnL | 0.00 | -54.12 |
+| Max Drawdown | 0.00 | 112.11 |
 | Fill Ratio | 0.0000 | 0.4667 |
-| Mean Abs Inventory Deviation (BTC) | 0.000000 | 0.277132 |
-| Risk Violations Count | 0 | 12 |
-| Kill-Switch Count | 0 | 1 |
-| Final Inventory (BTC) | 0.000000 | -0.356473 |
+| Mean Abs Inventory Deviation (BTC) | 0.000000 | 0.277525 |
+| Risk Violations Count | 0 | 13 |
+| Kill-Switch Count | 0 | 2 |
+| Final Inventory (BTC) | 0.000000 | -0.350831 |
 
 ## Agentic regime classifications over the window
 

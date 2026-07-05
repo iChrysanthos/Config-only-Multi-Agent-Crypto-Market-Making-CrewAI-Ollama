@@ -189,3 +189,30 @@ architecture is a property of the *code*, not of the LLM's reasoning --
 but that code-level safety net is itself something that has to be
 iteratively hardened against failure modes not anticipated up front, not
 a one-shot guarantee.
+
+## Run 7: reproducibility check on the fixed configuration
+
+Runs 5 and 6 each changed something (the prompt, then the guardrail), so
+neither was a clean reproducibility check of the *final* configuration
+on its own. Run 7 re-ran the identical window with no code or
+configuration changes from Run 6, exactly as was done for Runs 1-2
+before any tuning.
+
+| Metric | Run 6 | Run 7 (no changes) |
+|---|---|---|
+| Net PnL | -52.71 | -54.12 |
+| Max Drawdown | 106.25 | 112.11 |
+| Fill Ratio | 0.4667 | 0.4667 |
+| Mean Absolute Inventory Deviation (BTC) | 0.277132 | 0.277525 |
+| Risk Violations Count | 12/30 (40.0%) | 13/30 (43.3%) |
+| Kill-Switch Count | 1/30 (3.3%) | 2/30 (6.7%) |
+
+The two runs are close on every metric, in sharp contrast to the large
+run-to-run swings observed between Runs 1-4 (e.g. Net PnL flipping sign
+and changing by thousands). This is itself informative: it suggests the
+fixed configuration's behaviour on this window is now dominated by a
+fairly stable set of decisions (quotes usually near the real mid, most
+steps compliant) rather than by high-variance LLM output, and that the
+Run 6 result was not a favorable one-off sample. It does not, on its
+own, establish reproducibility across different market windows -- see
+Future Work.
