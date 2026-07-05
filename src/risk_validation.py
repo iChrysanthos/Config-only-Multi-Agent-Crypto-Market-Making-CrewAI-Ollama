@@ -26,7 +26,7 @@ def load_risk_limits() -> dict[str, Any]:
         return yaml.safe_load(f)
 
 
-def _extract_json_object(text: str) -> dict[str, Any] | None:
+def extract_json_object(text: str) -> dict[str, Any] | None:
     """Find and parse the first balanced {...} block in text, tolerating
     markdown fences and explanatory prose around it (observed in
     DATA_NOTES.md's sample replay)."""
@@ -113,7 +113,7 @@ def risk_guardrail(output: TaskOutput) -> tuple[bool, str]:
     it or looping on retries the small model may never resolve.
     """
     limits = load_risk_limits()
-    parsed = _extract_json_object(output.raw)
+    parsed = extract_json_object(output.raw)
     if parsed is None:
         return True, json.dumps(safe_halt())
 

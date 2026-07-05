@@ -6,6 +6,12 @@ import yaml
 from crewai import Agent, Crew, LLM, Process, Task
 from crewai.project import CrewBase, agent, crew, llm, task
 
+from guardrails import (
+    data_ingestion_guardrail,
+    feature_extraction_guardrail,
+    quoting_guardrail,
+    regime_classification_guardrail,
+)
 from risk_validation import risk_guardrail
 
 CONFIG_DIR = Path(__file__).resolve().parent / "config"
@@ -40,6 +46,11 @@ class MarketMakingCrew:
         return LLM(
             model=f"ollama/{os.environ.get('OLLAMA_MODEL', 'llama3.2')}",
             base_url=os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434"),
+            # Lower than Ollama's default (~0.7-0.8) -- these tasks are
+            # numeric/structured, not creative, so less sampling
+            # randomness should mean more consistent arithmetic and
+            # fewer malformed-JSON outputs (see DATA_NOTES.md).
+            temperature=0.2,
         )
 
     @agent
@@ -72,19 +83,30 @@ class MarketMakingCrew:
 
     @task
     def data_ingestion_task(self) -> Task:
-        return Task(config=self.tasks_config["data_ingestion_task"])
+        return Task(
+            config=self.tasks_config["data_ingestion_task"],
+            guardrail=data_ingestion_guardrail,
+        )
 
     @task
     def feature_extraction_task(self) -> Task:
-        return Task(config=self.tasks_config["feature_extraction_task"])
+        return Task(
+            config=self.tasks_config["feature_extraction_task"],
+            guardrail=feature_extraction_guardrail,
+        )
 
     @task
     def regime_classification_task(self) -> Task:
-        return Task(config=self.tasks_config["regime_classification_task"])
+        return Task(
+            config=self.tasks_config["regime_classification_task"],
+            guardrail=regime_classification_guardrail,
+        )
 
     @task
     def quoting_task(self) -> Task:
-        return Task(config=self.tasks_config["quoting_task"])
+        return Task(
+            config=self.tasks_config["quoting_task"], guardrail=quoting_guardrail
+        )
 
     @task
     def risk_check_task(self) -> Task:

@@ -9,8 +9,13 @@ data_ingestion_task:
     recent_trades (a list, copied through unchanged). Do not invent or
     modify any values -- only copy through what is present in the input.
     If a field is missing, set it to null.
+
+    Output rules: return ONLY the JSON object on a single line -- no
+    markdown code fences, no explanation before or after, no
+    unevaluated expressions (every value must be a literal number,
+    string, or list, never an arithmetic expression left uncomputed).
   expected_output: >
-    A single line of strict JSON:
+    A single line of strict JSON, nothing else:
     {"timestamp": ..., "bid": ..., "ask": ..., "last_price": ..., "recent_trades": [...]}
   agent: data_agent
 
@@ -25,8 +30,15 @@ feature_extraction_task:
     inventory value below).
 
     Current inventory: {current_inventory}
+
+    Compute every number yourself and double-check your arithmetic
+    before answering -- spread_bps can never be negative. Output rules:
+    return ONLY the JSON object on a single line -- no markdown code
+    fences, no explanation before or after, no unevaluated expressions
+    (every value must be a literal number, never an arithmetic
+    expression left uncomputed).
   expected_output: >
-    A single line of strict JSON:
+    A single line of strict JSON, nothing else:
     {"mid": ..., "spread_bps": ..., "short_volatility": ..., "inventory_proxy": ...}
   agent: feature_agent
   context:
@@ -42,8 +54,11 @@ regime_classification_task:
     features look unreliable or incomplete, default to regime "normal",
     spread_mult 1.0, size_mult {risk_default_size_mult}, and confidence
     0.5.
+
+    Output rules: return ONLY the JSON object on a single line -- no
+    markdown code fences, no explanation before or after.
   expected_output: >
-    A single line of strict JSON with exactly these keys:
+    A single line of strict JSON with exactly these keys, nothing else:
     {"regime": "normal", "spread_mult": 1.0, "size_mult": 0.8, "confidence": 0.74}
   agent: regime_agent
   context:
@@ -56,8 +71,12 @@ quoting_task:
     Base half-spread is {base_half_spread_bps} bps of mid, scaled by
     spread_mult. Base size is {base_size} units, scaled by size_mult.
     Quotes must be symmetric around mid and size must never be negative.
+
+    Output rules: return ONLY the JSON object on a single line -- no
+    markdown code fences, no explanation before or after, no
+    unevaluated expressions (every value must be a literal number).
   expected_output: >
-    A single line of strict JSON:
+    A single line of strict JSON, nothing else:
     {"bid_price": ..., "ask_price": ..., "size": ...}
   agent: quote_agent
   context:
@@ -75,8 +94,11 @@ risk_check_task:
     value and set risk_violation to true; otherwise false. If conditions
     are unsafe beyond correction (e.g. required fields are missing), set
     kill_switch to true and set both prices to null.
+
+    Output rules: return ONLY the JSON object on a single line -- no
+    markdown code fences, no explanation before or after.
   expected_output: >
-    A single line of strict JSON:
+    A single line of strict JSON, nothing else:
     {"bid_price": ..., "ask_price": ..., "size": ..., "risk_violation": false, "kill_switch": false}
   agent: risk_agent
   context:
