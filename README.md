@@ -90,6 +90,64 @@ synthesized from the candle's volume/trade count rather than being real
 individual trades. This is a documented simplifying assumption for the
 MVP scope, not real market microstructure data.
 
+## 6. Run the static baseline (Baseline A)
+
+Deterministic, rule-based decision maker (no LLM) over the full
+committed dataset -- the brief's required comparison point:
+
+```powershell
+.\.venv\Scripts\python.exe src\run_baseline.py
+```
+
+Writes `BASELINE_METRICS.md` (Net PnL, Max Drawdown, Fill Ratio, Mean
+Absolute Inventory Deviation, Risk Violations Count, Kill-Switch Count).
+
+## 7. Run the agentic backtest (Agentic B) vs Baseline A
+
+Runs the full CrewAI + Ollama 5-agent pipeline (Data -> Feature ->
+Regime -> Quote -> Risk) over a fixed, reproducible 30-snapshot window,
+with Baseline A re-run over the identical window for an apples-to-apples
+comparison:
+
+```powershell
+.\.venv\Scripts\python.exe src\run_agentic_backtest.py
+```
+
+Writes `AGENTIC_METRICS.md`. Each step here needs 5 sequential local LLM
+calls, so this only covers a small window rather than the full dataset
+(state -- inventory, cash -- must carry over step to step).
+
+## 8. Risk guardrails (code-enforced safety net)
+
+`src/risk_validation.py` and `src/guardrails.py` wrap 5 of the 7 pipeline
+stages (Data, Feature, Regime, Quoting, Risk) with deterministic
+validation/correction, wired via CrewAI's `guardrail=` mechanism in
+`crew.py` -- the small local LLM's raw output is never trusted directly.
+The Risk agent's guardrail (`clamp_quote`) enforces `risk.yaml`'s
+inventory/spread/size limits and a price-sanity check (the proposed
+quote must be anchored near the snapshot's real market price, not just
+internally consistent), falling back to a safe kill-switch state on
+anything unparseable or out of bounds.
+
+## Results and experiment write-ups
+
+The experimental history (multiple backtest runs, prompt/guardrail
+tuning, reproducibility checks) is documented as it happened, not just
+as a final summary:
+
+- `DATA_NOTES.md` -- sample replay of the Data/Feature agents over real
+  snapshots, characterizing raw LLM output reliability before any
+  guardrails existed.
+- `BASELINE_METRICS.md` / `AGENTIC_METRICS.md` -- latest metrics for
+  each system.
+- `REPRODUCIBILITY.md` -- 2 independent full executions of both
+  systems, per the brief's reproducibility requirement.
+- `TUNING_COMPARISON.md` -- 7 runs of the matched-window agentic
+  backtest across a full tuning/diagnosis/fix arc (prompt tuning,
+  guardrail coverage, a rejected hypothesis, the actual root-cause fix,
+  and a reproducibility check on the fix), with raw per-run output
+  archived in `run_logs/`.
+
 ## Project layout
 
 ```
@@ -99,16 +157,25 @@ src/
                      Quote, Risk, Simulation, Report)
     tasks.yaml      # one task per agent, chained via `context`, with strict
                      JSON output contracts
-    risk.yaml       # inventory/spread/size limits, kill-switch, quote
-                     baseline and regime defaults -- interpolated into
+    risk.yaml       # inventory/spread/size/price-sanity limits, kill-switch,
+                     quote baseline and regime defaults -- interpolated into
                      tasks.yaml at kickoff, not hardcoded in Python
   crew.py           # CrewBase class wiring agents.yaml/tasks.yaml/risk.yaml
                      together; the Ollama LLM is a single `@llm` factory
+  risk_validation.py # clamp_quote/risk_guardrail: code-enforced risk limits
+                     + price-sanity check, shared by the Risk agent's
+                     guardrail and the static baseline
+  guardrails.py     # code-enforced guardrails for Data/Feature/Regime/Quote
+  baseline.py       # Baseline A (static rules): features/regime/quote/fill
   main.py           # entry point: full 7-agent pipeline on a mock snapshot
   smoke_test.py     # entry point: Data Agent only, on a mock snapshot
   download_data.py  # downloads raw BTCUSDT klines from data.binance.vision
   build_snapshots.py # turns raw klines into Data-Agent-ready snapshots
+  replay_sample.py  # Data/Feature agent reliability sample replay (DATA_NOTES.md)
+  run_baseline.py   # Baseline A backtest over the full dataset (BASELINE_METRICS.md)
+  run_agentic_backtest.py # Agentic B vs Baseline A over a matched window (AGENTIC_METRICS.md)
 data/                # committed dataset; regenerate/extend with the two scripts above
   raw/BTCUSDT/1m/*.csv
   snapshots/*.jsonl
+run_logs/            # archived raw metrics from each individual backtest run
 ```

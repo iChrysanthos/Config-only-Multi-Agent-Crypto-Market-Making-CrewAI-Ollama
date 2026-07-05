@@ -28,7 +28,7 @@ dataset, so re-running it can only ever reproduce the same result.
 window (2026-06-11T22:40 to 2026-06-11T23:09). Because the decision layer
 is a locally-run LLM (llama3.2 via Ollama), exact output is not
 deterministic between runs -- this is expected and is itself a finding
-discussed in `DATA_NOTES.md` and `THESIS_CHAPTERS_5-7_DRAFT.md`.
+discussed in `DATA_NOTES.md` and `TUNING_COMPARISON.md`.
 
 | Metric | Run 1 | Run 2 |
 |---|---|---|
