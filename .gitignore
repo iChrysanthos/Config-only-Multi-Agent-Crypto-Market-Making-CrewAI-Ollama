@@ -3,6 +3,7 @@ __pycache__/
 .venv/
 venv/
 .env
+CLAUDE.md
 *.egg-info/
 .pytest_cache/
 .ipynb_checkpoints/
