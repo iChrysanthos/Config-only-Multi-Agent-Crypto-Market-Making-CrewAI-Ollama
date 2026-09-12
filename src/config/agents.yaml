@@ -23,7 +23,7 @@ feature_agent:
     You are a quantitative feature engineer who favors simple, transparent
     calculations over complex models. Every feature you report must be
     directly traceable to the input snapshot.
-  llm: ollama_llm
+  llm: feature_llm
   verbose: true
 
 regime_agent:
@@ -38,7 +38,7 @@ regime_agent:
     "normal", "volatile", or "illiquid" from simple features only, and you
     always prefer to under-react (smaller size, wider spread) when signals
     are ambiguous or incomplete.
-  llm: ollama_llm
+  llm: regime_llm
   verbose: true
 
 quote_agent:
@@ -51,7 +51,7 @@ quote_agent:
     You are a market maker who never chases the market. You apply the
     regime agent's multipliers to a base spread and size, and you never
     quote outside sane, symmetric bounds around the mid price.
-  llm: ollama_llm
+  llm: quote_llm
   verbose: true
 
 risk_agent:
@@ -65,7 +65,7 @@ risk_agent:
     You are the last line of defense before any quote is used in
     simulation. You never relax a configured risk limit, and when in
     doubt you widen spreads, shrink size, or halt trading entirely.
-  llm: ollama_llm
+  llm: risk_llm
   verbose: true
 
 simulation_agent:

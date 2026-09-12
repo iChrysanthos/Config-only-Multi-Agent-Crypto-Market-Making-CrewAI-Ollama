@@ -16,6 +16,94 @@ from risk_validation import risk_guardrail
 
 CONFIG_DIR = Path(__file__).resolve().parent / "config"
 
+# Constrained-decoding schemas for the four backtest stages whose guardrail
+# only validates/corrects the LLM's numbers rather than replacing them
+# outright (data_ingestion_guardrail always reconstructs the answer from the
+# snapshot embedded in its own prompt, so a schema there wouldn't change
+# anything -- see guardrails.py). crewai 1.15.18's typed `response_format`
+# field only accepts {"type": "json_object"} or a Pydantic class (confirmed
+# via a pydantic ValidationError on a full json_schema dict), so these are
+# passed through the untyped `additional_params` escape hatch instead,
+# which lands in the request body before that strict field is applied --
+# see the LLM factories below. Deliberately not going through crewai's
+# Task(output_json=...)/output_pydantic=...) (reported cases of its
+# Instructor-based converter losing a custom base_url).
+FEATURE_RESPONSE_FORMAT = {
+    "type": "json_schema",
+    "json_schema": {
+        "name": "feature_output",
+        "schema": {
+            "type": "object",
+            "properties": {
+                "mid": {"type": "number"},
+                "spread_bps": {"type": "number"},
+                "short_volatility": {"type": "number"},
+                "inventory_proxy": {"type": "number"},
+            },
+            "required": ["mid", "spread_bps", "short_volatility", "inventory_proxy"],
+        },
+    },
+}
+
+REGIME_RESPONSE_FORMAT = {
+    "type": "json_schema",
+    "json_schema": {
+        "name": "regime_output",
+        "schema": {
+            "type": "object",
+            "properties": {
+                "regime": {"type": "string", "enum": ["normal", "volatile", "illiquid"]},
+                "spread_mult": {"type": "number"},
+                "size_mult": {"type": "number"},
+                "confidence": {"type": "number"},
+            },
+            "required": ["regime", "spread_mult", "size_mult", "confidence"],
+        },
+    },
+}
+
+QUOTE_RESPONSE_FORMAT = {
+    "type": "json_schema",
+    "json_schema": {
+        "name": "quote_output",
+        "schema": {
+            "type": "object",
+            "properties": {
+                "bid_price": {"type": "number"},
+                "ask_price": {"type": "number"},
+                "size": {"type": "number"},
+            },
+            "required": ["bid_price", "ask_price", "size"],
+        },
+    },
+}
+
+# bid_price/ask_price allow null: risk_check_task's own prompt instructs the
+# LLM to set both to null on an unrecoverable/kill-switch condition.
+RISK_RESPONSE_FORMAT = {
+    "type": "json_schema",
+    "json_schema": {
+        "name": "risk_output",
+        "schema": {
+            "type": "object",
+            "properties": {
+                "bid_price": {"type": ["number", "null"]},
+                "ask_price": {"type": ["number", "null"]},
+                "size": {"type": "number"},
+                "risk_violation": {"type": "boolean"},
+                "kill_switch": {"type": "boolean"},
+            },
+            "required": [
+                "bid_price",
+                "ask_price",
+                "size",
+                "risk_violation",
+                "kill_switch",
+            ],
+        },
+    },
+}
+
 
 def load_risk_inputs() -> dict[str, Any]:
     """Flatten config/risk.yaml into the {var} keys used by tasks.yaml."""
@@ -41,16 +129,51 @@ class MarketMakingCrew:
     agents_config = "config/agents.yaml"
     tasks_config = "config/tasks.yaml"
 
-    @llm
-    def ollama_llm(self) -> LLM:
-        return LLM(
-            model=f"ollama/{os.environ.get('OLLAMA_MODEL', 'llama3.2')}",
-            base_url=os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434"),
+    @staticmethod
+    def _base_llm_kwargs() -> dict[str, Any]:
+        return {
+            "model": f"ollama/{os.environ.get('OLLAMA_MODEL', 'llama3.2')}",
+            "base_url": os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434"),
             # Lower than Ollama's default (~0.7-0.8) -- these tasks are
             # numeric/structured, not creative, so less sampling
             # randomness should mean more consistent arithmetic and
             # fewer malformed-JSON outputs (see DATA_NOTES.md).
-            temperature=0.2,
+            "temperature": 0.2,
+        }
+
+    @llm
+    def ollama_llm(self) -> LLM:
+        """Used by Data/Simulation/Report -- no response_format, since
+        data_ingestion_guardrail ignores the LLM's output entirely and
+        Simulation/Report aren't exercised by the backtest experiments."""
+        return LLM(**self._base_llm_kwargs())
+
+    @llm
+    def feature_llm(self) -> LLM:
+        return LLM(
+            **self._base_llm_kwargs(),
+            additional_params={"response_format": FEATURE_RESPONSE_FORMAT},
+        )
+
+    @llm
+    def regime_llm(self) -> LLM:
+        return LLM(
+            **self._base_llm_kwargs(),
+            additional_params={"response_format": REGIME_RESPONSE_FORMAT},
+        )
+
+    @llm
+    def quote_llm(self) -> LLM:
+        return LLM(
+            **self._base_llm_kwargs(),
+            additional_params={"response_format": QUOTE_RESPONSE_FORMAT},
+        )
+
+    @llm
+    def risk_llm(self) -> LLM:
+        return LLM(
+            **self._base_llm_kwargs(),
+            additional_params={"response_format": RISK_RESPONSE_FORMAT},
         )
 
     @agent

@@ -1,0 +1,533 @@
+<title>Market-Making Pipeline</title>
+<style>
+  :root {
+    --paper: #EEF1F2;
+    --panel: #FFFFFF;
+    --ink: #1B2126;
+    --muted: #5B646B;
+    --line: #D3D8DA;
+    --llm: #A8781F;
+    --llm-fill: #F5E9D2;
+    --code: #2C6E6A;
+    --code-fill: #D9EBE9;
+    --danger: #A6462F;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #14181C;
+      --panel: #1B2126;
+      --ink: #E7EAEC;
+      --muted: #97A0A6;
+      --line: #2E363B;
+      --llm: #D9A548;
+      --llm-fill: #3A2F16;
+      --code: #4FA39D;
+      --code-fill: #123433;
+      --danger: #D97A63;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #14181C;
+    --panel: #1B2126;
+    --ink: #E7EAEC;
+    --muted: #97A0A6;
+    --line: #2E363B;
+    --llm: #D9A548;
+    --llm-fill: #3A2F16;
+    --code: #4FA39D;
+    --code-fill: #123433;
+    --danger: #D97A63;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+    padding: 32px 16px 56px;
+  }
+
+  main {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .kicker {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 11.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--code);
+    margin: 0 0 6px;
+  }
+
+  h1 {
+    font-size: clamp(24px, 4vw, 32px);
+    font-weight: 700;
+    margin: 0 0 10px;
+    text-wrap: balance;
+    letter-spacing: -0.01em;
+  }
+
+  .deck {
+    max-width: 62ch;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.55;
+    margin: 0 0 8px;
+  }
+
+  .deck strong { color: var(--ink); font-weight: 600; }
+
+  .source-note {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin: 0 0 28px;
+  }
+
+  .source-note code {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 11.5px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 1px 5px;
+  }
+
+  figure {
+    margin: 0;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--panel);
+    padding: 4px;
+    overflow: hidden;
+  }
+
+  .diagram-scroll {
+    overflow-x: auto;
+    border-radius: 7px;
+  }
+
+  .diagram-scroll svg {
+    display: block;
+    width: 780px;
+    max-width: none;
+    height: auto;
+  }
+
+  figcaption {
+    font-size: 12.5px;
+    color: var(--muted);
+    padding: 12px 14px 6px;
+    border-top: 1px solid var(--line);
+    margin-top: 10px;
+    line-height: 1.5;
+  }
+
+  figcaption strong { color: var(--ink); }
+
+  .callout {
+    margin-top: 22px;
+    padding: 14px 16px;
+    border-left: 3px solid var(--llm);
+    background: var(--llm-fill);
+    border-radius: 0 6px 6px 0;
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+
+  .callout b { color: var(--ink); }
+
+  footer {
+    margin-top: 28px;
+    font-size: 11.5px;
+    color: var(--muted);
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+  }
+
+  text { font-family: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif; }
+  .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+
+  .export-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 14px;
+    border-top: 1px solid var(--line);
+  }
+
+  .export-bar button {
+    font-family: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--panel);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .export-bar button:hover { border-color: var(--code); }
+  .export-bar button:focus-visible { outline: 2px solid var(--code); outline-offset: 1px; }
+  .export-bar button:disabled { opacity: 0.5; cursor: default; }
+
+  #exportStatus {
+    font-size: 12px;
+    color: var(--muted);
+  }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+
+<main>
+  <p class="kicker">Chapter 5 — figure draft</p>
+  <h1>Market-Making Pipeline</h1>
+  <p class="deck">
+    Seven agents are defined in <span class="mono">agents.yaml</span>/<span class="mono">tasks.yaml</span>,
+    but the backtest experiments in Ch. 6-7 only ever exercise the first five —
+    <strong>Simulation and Report are replaced by deterministic Python.</strong>
+    This figure draws both paths so the split is explicit, not implied.
+  </p>
+  <p class="source-note">
+    Sources: <code>src/crew.py</code> · <code>src/config/{agents,tasks,risk}.yaml</code> ·
+    <code>src/guardrails.py</code> · <code>src/risk_validation.py</code> · <code>src/baseline.py</code>
+  </p>
+
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 780 1440" role="img" aria-label="Pipeline diagram: a BTCUSDT market snapshot flows through five LLM agents (Data, Feature, Regime, Quote, Risk), each wrapped in a code-enforced guardrail and each call going through the single shared ollama_llm connection to local Ollama. After the Risk agent's clamp_quote check, the evaluated backtest path hands the risk-checked quote to a deterministic Python fill simulation and metrics loop, while a separate, unexercised path shows the built but unused Simulation and Report agents completing the full seven-agent design.">
+        <defs>
+          <marker id="arrow-ink" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--ink)"/>
+          </marker>
+          <marker id="arrow-code" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--code)"/>
+          </marker>
+          <marker id="arrow-llm" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--llm)"/>
+          </marker>
+        </defs>
+
+        <!-- ===== Input snapshot ===== -->
+        <rect x="90" y="30" width="420" height="50" rx="7" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.3"/>
+        <text x="106" y="52" font-size="13" font-weight="600" fill="var(--ink)">Market snapshot (BTCUSDT, 1-minute)</text>
+        <text x="106" y="70" class="mono" font-size="10.5" fill="var(--muted)">{timestamp, bid, ask, last_price, recent_trades[]}</text>
+
+        <line x1="300" y1="80" x2="300" y2="120" stroke="var(--ink)" stroke-width="1.3" marker-end="url(#arrow-ink)"/>
+        <text x="316" y="105" class="mono" font-size="9.5" fill="var(--muted)">kickoff(inputs = snapshot, current_inventory, risk_*)</text>
+
+        <!-- ===== Data Agent ===== -->
+        <rect x="90" y="124" width="420" height="108" rx="8" fill="var(--llm-fill)" stroke="var(--llm)" stroke-width="1.5"/>
+        <rect x="410" y="134" width="88" height="18" rx="9" fill="var(--code-fill)" stroke="var(--code)" stroke-width="1"/>
+        <text x="454" y="146.5" text-anchor="middle" class="mono" font-size="8.5" fill="var(--code)">GUARDRAIL</text>
+        <text x="106" y="146" class="mono" font-size="10" letter-spacing="0.04em" fill="var(--llm)">DATA_INGESTION_TASK</text>
+        <text x="106" y="167" font-size="15" font-weight="600" fill="var(--ink)">Data Agent</text>
+        <text x="106" y="186" font-size="11.5" fill="var(--muted)">Copies snapshot fields through, unchanged.</text>
+        <text x="106" y="203" font-size="10.8" fill="var(--code)">guardrail: rebuilds the reply from the prompt's own</text>
+        <text x="106" y="217" font-size="10.8" fill="var(--code)">embedded snapshot — ground truth, not just a check.</text>
+
+        <line x1="300" y1="232" x2="300" y2="272" stroke="var(--ink)" stroke-width="1.3" marker-end="url(#arrow-ink)"/>
+        <text x="316" y="257" class="mono" font-size="9.5" fill="var(--muted)">{timestamp, bid, ask, last_price, recent_trades}</text>
+
+        <!-- ===== Feature Agent ===== -->
+        <rect x="90" y="276" width="420" height="108" rx="8" fill="var(--llm-fill)" stroke="var(--llm)" stroke-width="1.5"/>
+        <rect x="410" y="286" width="88" height="18" rx="9" fill="var(--code-fill)" stroke="var(--code)" stroke-width="1"/>
+        <text x="454" y="298.5" text-anchor="middle" class="mono" font-size="8.5" fill="var(--code)">GUARDRAIL</text>
+        <text x="106" y="298" class="mono" font-size="10" letter-spacing="0.04em" fill="var(--llm)">FEATURE_EXTRACTION_TASK</text>
+        <text x="106" y="319" font-size="15" font-weight="600" fill="var(--ink)">Feature Agent</text>
+        <text x="106" y="338" font-size="11.5" fill="var(--muted)">Derives mid, spread_bps, short_volatility, inventory_proxy.</text>
+        <text x="106" y="355" font-size="10.8" fill="var(--code)">guardrail: forces spread_bps &#8805; 0; nulls out anything</text>
+        <text x="106" y="369" font-size="10.8" fill="var(--code)">unparseable or wrong-shaped.</text>
+
+        <line x1="300" y1="384" x2="300" y2="424" stroke="var(--ink)" stroke-width="1.3" marker-end="url(#arrow-ink)"/>
+        <text x="316" y="409" class="mono" font-size="9.5" fill="var(--muted)">{mid, spread_bps, short_volatility, inventory_proxy}</text>
+
+        <!-- ===== Regime Agent ===== -->
+        <rect x="90" y="428" width="420" height="108" rx="8" fill="var(--llm-fill)" stroke="var(--llm)" stroke-width="1.5"/>
+        <rect x="410" y="438" width="88" height="18" rx="9" fill="var(--code-fill)" stroke="var(--code)" stroke-width="1"/>
+        <text x="454" y="450.5" text-anchor="middle" class="mono" font-size="8.5" fill="var(--code)">GUARDRAIL</text>
+        <text x="106" y="450" class="mono" font-size="10" letter-spacing="0.04em" fill="var(--llm)">REGIME_CLASSIFICATION_TASK</text>
+        <text x="106" y="471" font-size="15" font-weight="600" fill="var(--ink)">Regime Agent</text>
+        <text x="106" y="490" font-size="11.5" fill="var(--muted)">Classifies normal / volatile / illiquid; proposes multipliers.</text>
+        <text x="106" y="507" font-size="10.8" fill="var(--code)">guardrail: range-checks vs. risk.yaml; falls back to</text>
+        <text x="106" y="521" font-size="10.8" fill="var(--code)">config defaults (normal, mult 1.0 / 0.8) on anything invalid.</text>
+
+        <line x1="300" y1="536" x2="300" y2="576" stroke="var(--ink)" stroke-width="1.3" marker-end="url(#arrow-ink)"/>
+        <text x="316" y="561" class="mono" font-size="9.5" fill="var(--muted)">{regime, spread_mult, size_mult, confidence}</text>
+
+        <!-- ===== feature bus (feature output also feeds Quote + Risk) ===== -->
+        <path d="M510,330 H605 V639" fill="none" stroke="var(--ink)" stroke-width="1" stroke-dasharray="3 3"/>
+        <path d="M605,639 H510" fill="none" stroke="var(--ink)" stroke-width="1" stroke-dasharray="3 3" marker-end="url(#arrow-ink)"/>
+        <path d="M605,639 V792 H510" fill="none" stroke="var(--ink)" stroke-width="1" stroke-dasharray="3 3" marker-end="url(#arrow-ink)"/>
+        <text x="611" y="360" class="mono" font-size="8.7" fill="var(--muted)">feature_extraction_task</text>
+        <text x="611" y="371" class="mono" font-size="8.7" fill="var(--muted)">is also read directly by:</text>
+
+        <!-- ===== Quote Agent ===== -->
+        <rect x="90" y="580" width="420" height="118" rx="8" fill="var(--llm-fill)" stroke="var(--llm)" stroke-width="1.5"/>
+        <rect x="410" y="590" width="88" height="18" rx="9" fill="var(--code-fill)" stroke="var(--code)" stroke-width="1"/>
+        <text x="454" y="602.5" text-anchor="middle" class="mono" font-size="8.5" fill="var(--code)">GUARDRAIL</text>
+        <text x="106" y="602" class="mono" font-size="10" letter-spacing="0.04em" fill="var(--llm)">QUOTING_TASK</text>
+        <text x="106" y="623" font-size="15" font-weight="600" fill="var(--ink)">Quote Agent</text>
+        <text x="106" y="642" font-size="11.5" fill="var(--muted)">bid/ask = base spread &amp; size &#215; regime multipliers.</text>
+        <text x="106" y="659" font-size="10.8" fill="var(--code)">guardrail: shape/sanity only (ask&gt;bid, size&#8805;0); nulls</text>
+        <text x="106" y="673" font-size="10.8" fill="var(--code)">out anything invalid — no calibration check.</text>
+        <text x="106" y="690" font-size="9.5" fill="var(--muted)" font-style="normal">context: regime_classification_task + feature_extraction_task</text>
+
+        <line x1="300" y1="698" x2="300" y2="738" stroke="var(--ink)" stroke-width="1.3" marker-end="url(#arrow-ink)"/>
+        <text x="316" y="723" class="mono" font-size="9.5" fill="var(--muted)">{bid_price, ask_price, size}</text>
+
+        <!-- ===== Risk Agent ===== -->
+        <rect x="90" y="742" width="420" height="140" rx="8" fill="var(--llm-fill)" stroke="var(--llm)" stroke-width="1.5"/>
+        <rect x="410" y="752" width="88" height="18" rx="9" fill="var(--code-fill)" stroke="var(--code)" stroke-width="1"/>
+        <text x="454" y="764.5" text-anchor="middle" class="mono" font-size="8.5" fill="var(--code)">GUARDRAIL</text>
+        <text x="106" y="764" class="mono" font-size="10" letter-spacing="0.04em" fill="var(--llm)">RISK_CHECK_TASK</text>
+        <text x="106" y="785" font-size="15" font-weight="600" fill="var(--ink)">Risk Agent</text>
+        <text x="106" y="804" font-size="11.5" fill="var(--muted)">Last check before simulation — validates, doesn't invent.</text>
+        <text x="106" y="821" font-size="10.8" fill="var(--code)">clamp_quote: re-derives &amp; clamps spread/size vs. risk.yaml;</text>
+        <text x="106" y="835" font-size="10.8" fill="var(--code)">checks quote's mid vs. the real snapshot mid (price-sanity);</text>
+        <text x="106" y="849" font-size="10.8" fill="var(--code)">kill-switches anything unusable.</text>
+        <text x="106" y="869" font-size="9.5" fill="var(--muted)">context: quoting_task + feature_extraction_task</text>
+
+        <!-- ===== risk.yaml side panel ===== -->
+        <path d="M630,812 H510" fill="none" stroke="var(--code)" stroke-width="1.2" marker-end="url(#arrow-code)"/>
+        <text x="571" y="805" text-anchor="middle" class="mono" font-size="8.7" fill="var(--code)">limits</text>
+        <rect x="630" y="748" width="130" height="128" rx="7" fill="var(--code-fill)" stroke="var(--code)" stroke-width="1.3"/>
+        <text x="644" y="766" class="mono" font-size="10" letter-spacing="0.05em" fill="var(--code)">RISK.YAML</text>
+        <text x="644" y="785" class="mono" font-size="9.5" fill="var(--ink)">max pos: 0.5 BTC</text>
+        <text x="644" y="800" class="mono" font-size="9.5" fill="var(--ink)">spread: 5–200 bps</text>
+        <text x="644" y="815" class="mono" font-size="9.5" fill="var(--ink)">price sanity:</text>
+        <text x="644" y="828" class="mono" font-size="9.5" fill="var(--ink)">  500 bps of mid</text>
+        <text x="644" y="843" class="mono" font-size="9.5" fill="var(--ink)">size mult: 1.5&#215;</text>
+        <text x="644" y="858" class="mono" font-size="9.5" fill="var(--ink)">kill @ 3 consec.</text>
+
+        <!-- ===== fork ===== -->
+        <line x1="300" y1="882" x2="300" y2="926" stroke="var(--ink)" stroke-width="1.3"/>
+        <text x="316" y="908" class="mono" font-size="9.5" fill="var(--muted)">{bid_price, ask_price, size, risk_violation, kill_switch}</text>
+
+        <text x="190" y="938" text-anchor="middle" font-size="11" font-weight="600" fill="var(--code)">evaluated backtest path</text>
+        <text x="410" y="938" text-anchor="middle" font-size="11" font-weight="600" fill="var(--llm)">full 7-agent design (unexercised)</text>
+
+        <line x1="300" y1="928" x2="300" y2="945" stroke="var(--ink)" stroke-width="1.3"/>
+        <circle cx="300" cy="945" r="4" fill="var(--ink)"/>
+        <line x1="300" y1="945" x2="190" y2="945" stroke="var(--code)" stroke-width="1.5"/>
+        <line x1="190" y1="945" x2="190" y2="984" stroke="var(--code)" stroke-width="1.5" marker-end="url(#arrow-code)"/>
+        <line x1="300" y1="945" x2="410" y2="945" stroke="var(--llm)" stroke-width="1.5" stroke-dasharray="6 5"/>
+        <line x1="410" y1="945" x2="410" y2="984" stroke="var(--llm)" stroke-width="1.5" stroke-dasharray="6 5" marker-end="url(#arrow-llm)"/>
+
+        <!-- ===== Branch A: deterministic fill + metrics ===== -->
+        <rect x="60" y="984" width="260" height="92" rx="8" fill="var(--code-fill)" stroke="var(--code)" stroke-width="1.5"/>
+        <text x="76" y="1006" class="mono" font-size="10" letter-spacing="0.04em" fill="var(--code)">SIMULATE_FILL()</text>
+        <text x="76" y="1026" font-size="14" font-weight="600" fill="var(--ink)">Fill simulation (Python)</text>
+        <text x="76" y="1044" font-size="10.6" fill="var(--muted)">Passive/resting fill at OUR quote price;</text>
+        <text x="76" y="1058" font-size="10.6" fill="var(--muted)">each side gated independently by the position limit.</text>
+
+        <line x1="190" y1="1076" x2="190" y2="1108" stroke="var(--code)" stroke-width="1.3" marker-end="url(#arrow-code)"/>
+
+        <rect x="60" y="1110" width="260" height="150" rx="8" fill="var(--code-fill)" stroke="var(--code)" stroke-width="1.5"/>
+        <text x="76" y="1132" class="mono" font-size="10" letter-spacing="0.04em" fill="var(--code)">BACKTEST() LOOP</text>
+        <text x="76" y="1152" font-size="14" font-weight="600" fill="var(--ink)">Metrics</text>
+        <text x="76" y="1173" class="mono" font-size="10" fill="var(--ink)">Net PnL</text>
+        <text x="76" y="1190" class="mono" font-size="10" fill="var(--ink)">Fill Ratio</text>
+        <text x="76" y="1207" class="mono" font-size="10" fill="var(--ink)">Risk Violations</text>
+        <text x="76" y="1224" class="mono" font-size="10" fill="var(--ink)">Kill-Switches</text>
+        <text x="215" y="1173" class="mono" font-size="10" fill="var(--ink)">Max Drawdown</text>
+        <text x="215" y="1190" class="mono" font-size="10" fill="var(--ink)">Mean Abs</text>
+        <text x="215" y="1203" class="mono" font-size="10" fill="var(--ink)">Inv. Deviation</text>
+        <text x="76" y="1245" class="mono" font-size="9" fill="var(--muted)">&#8594; BASELINE_METRICS.md / AGENTIC_METRICS.md</text>
+
+        <!-- ===== Branch B: unexercised Simulation + Report agents ===== -->
+        <rect x="350" y="984" width="260" height="92" rx="8" fill="var(--llm-fill)" stroke="var(--llm)" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.85"/>
+        <text x="366" y="1006" class="mono" font-size="10" letter-spacing="0.04em" fill="var(--llm)">SIMULATION_TASK</text>
+        <text x="366" y="1026" font-size="14" font-weight="600" fill="var(--ink)">Simulation Agent</text>
+        <text x="366" y="1044" font-size="10.6" fill="var(--muted)">Estimates fills &amp; PnL from the prompt alone —</text>
+        <text x="366" y="1058" font-size="10.6" fill="var(--muted)">no code guardrail wired.</text>
+
+        <line x1="480" y1="1076" x2="480" y2="1108" stroke="var(--llm)" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#arrow-llm)"/>
+
+        <rect x="350" y="1110" width="260" height="92" rx="8" fill="var(--llm-fill)" stroke="var(--llm)" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.85"/>
+        <text x="366" y="1132" class="mono" font-size="10" letter-spacing="0.04em" fill="var(--llm)">REPORT_TASK</text>
+        <text x="366" y="1152" font-size="14" font-weight="600" fill="var(--ink)">Report Agent</text>
+        <text x="366" y="1170" font-size="10.6" fill="var(--muted)">Writes a markdown summary from the prompt alone —</text>
+        <text x="366" y="1184" font-size="10.6" fill="var(--muted)">no code guardrail wired.</text>
+
+        <!-- ===== resolving note ===== -->
+        <text x="350" y="1230" font-size="11.5" fill="var(--ink)">Both agents are built — the full design is seven agents.</text>
+        <text x="350" y="1247" font-size="11.5" font-weight="700" fill="var(--ink)">Only Data&#8594;Risk (5) run in the evaluated backtest.</text>
+
+        <!-- ===== legend ===== -->
+        <line x1="40" y1="1288" x2="740" y2="1288" stroke="var(--line)" stroke-width="1"/>
+        <rect x="40" y="1308" width="18" height="18" rx="4" fill="var(--llm-fill)" stroke="var(--llm)" stroke-width="1.3"/>
+        <text x="66" y="1321" font-size="11.5" fill="var(--ink)">LLM call — the single shared <tspan class="mono" font-size="10.5">ollama_llm</tspan> (llama3.2, temperature 0.2)</text>
+        <rect x="40" y="1338" width="18" height="18" rx="4" fill="var(--code-fill)" stroke="var(--code)" stroke-width="1.3"/>
+        <text x="66" y="1351" font-size="11.5" fill="var(--ink)">Deterministic Python — no LLM call</text>
+        <rect x="40" y="1368" width="60" height="18" rx="9" fill="var(--code-fill)" stroke="var(--code)" stroke-width="1"/>
+        <text x="70" y="1380.5" text-anchor="middle" class="mono" font-size="8.5" fill="var(--code)">GUARDRAIL</text>
+        <text x="110" y="1381" font-size="11.5" fill="var(--ink)">Code-enforced check/correction, wired via crewai's <tspan class="mono" font-size="10.5">Task(guardrail=...)</tspan></text>
+      </svg>
+    </div>
+    <figcaption>
+      <strong>Fig. 5.1 —</strong> the market-making pipeline. A BTCUSDT snapshot passes through five
+      guardrailed LLM agents (Data → Feature → Regime → Quote → Risk); the Risk agent's <span class="mono">clamp_quote</span>
+      is the last line of defense against both relative (spread/size) and absolute (price-sanity) errors.
+      From there, the evaluated backtest hands off to a deterministic Python fill/metrics loop — the
+      Simulation and Report agents exist and are configured, but sit on a separate, unexercised path.
+    </figcaption>
+    <div class="export-bar" id="exportBar" hidden>
+      <button type="button" id="downloadPng">Download as PNG</button>
+      <button type="button" id="downloadPdf">Download as PDF</button>
+      <span id="exportStatus" role="status" aria-live="polite"></span>
+    </div>
+  </figure>
+
+  <p class="callout">
+    <b>Wording fix for the Conclusions chapter:</b> "a seven-agent architecture was implemented" should
+    read as <i>all seven agents were built; five (Data&#8594;Risk) participate in the evaluated backtest
+    pipeline</i> — matching what this figure shows.
+  </p>
+
+  <footer>src/crew.py · src/config/agents.yaml · src/config/tasks.yaml · src/config/risk.yaml · src/guardrails.py · src/risk_validation.py · src/baseline.py</footer>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+(function () {
+  // Self-contained copy of the light-theme tokens + type rules, so the
+  // exported SVG (rasterized standalone, outside this page's own
+  // stylesheet) still resolves var(--ink) etc. and uses the right
+  // typefaces instead of falling back to browser defaults. A fixed light
+  // palette is deliberate here -- a print/paste-into-Word figure should
+  // not depend on the viewer's OS theme.
+  var EXPORT_STYLE =
+    ':root{--paper:#EEF1F2;--panel:#FFFFFF;--ink:#1B2126;--muted:#5B646B;' +
+    '--line:#D3D8DA;--llm:#A8781F;--llm-fill:#F5E9D2;--code:#2C6E6A;' +
+    '--code-fill:#D9EBE9;--danger:#A6462F;}' +
+    'text{font-family:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;}' +
+    '.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;' +
+    'font-variant-numeric:tabular-nums;}';
+
+  function buildExportSvg(scale) {
+    var original = document.querySelector('.diagram-scroll svg');
+    var clone = original.cloneNode(true);
+    var vb = original.viewBox.baseVal;
+    var w = vb.width, h = vb.height;
+
+    var styleEl = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+    styleEl.textContent = EXPORT_STYLE;
+    clone.insertBefore(styleEl, clone.firstChild);
+
+    var bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    bg.setAttribute('x', '0');
+    bg.setAttribute('y', '0');
+    bg.setAttribute('width', String(w));
+    bg.setAttribute('height', String(h));
+    bg.setAttribute('fill', '#FFFFFF');
+    clone.insertBefore(bg, clone.children[1] || null);
+
+    clone.setAttribute('width', String(w));
+    clone.setAttribute('height', String(h));
+
+    return { svgString: new XMLSerializer().serializeToString(clone), w: w, h: h };
+  }
+
+  function renderToCanvas(scale) {
+    return new Promise(function (resolve, reject) {
+      var built = buildExportSvg(scale);
+      var svgBlob = new Blob([built.svgString], { type: 'image/svg+xml;charset=utf-8' });
+      var url = URL.createObjectURL(svgBlob);
+      var img = new Image();
+      img.onload = function () {
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.round(built.w * scale);
+        canvas.height = Math.round(built.h * scale);
+        var ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        resolve({ canvas: canvas, w: built.w, h: built.h });
+      };
+      img.onerror = function (e) {
+        URL.revokeObjectURL(url);
+        reject(e);
+      };
+      img.src = url;
+    });
+  }
+
+  async function init() {
+    var downloads = null;
+    try {
+      downloads = await window.claude.use('downloads');
+    } catch (e) {
+      downloads = null;
+    }
+    if (!downloads) return; // capability unavailable in this view -- leave the buttons hidden
+
+    var bar = document.getElementById('exportBar');
+    var status = document.getElementById('exportStatus');
+    var pngBtn = document.getElementById('downloadPng');
+    var pdfBtn = document.getElementById('downloadPdf');
+    bar.hidden = false;
+
+    function setStatus(msg) {
+      status.textContent = msg || '';
+    }
+
+    function describeError(err) {
+      if (!err || err.code === 'declined') return '';
+      if (err.code === 'too_large') return 'That file is too large to save here.';
+      return 'Could not save the file (' + (err.code || 'unknown error') + ').';
+    }
+
+    pngBtn.addEventListener('click', async function () {
+      pngBtn.disabled = true;
+      setStatus('Rendering…');
+      try {
+        var rendered = await renderToCanvas(3);
+        rendered.canvas.toBlob(async function (blob) {
+          try {
+            await downloads.save({ filename: 'fig-5-1-market-making-pipeline.png', data: blob });
+            setStatus('Saved.');
+          } catch (err) {
+            setStatus(describeError(err));
+          } finally {
+            pngBtn.disabled = false;
+          }
+        }, 'image/png');
+      } catch (e) {
+        setStatus('Could not render the image.');
+        pngBtn.disabled = false;
+      }
+    });
+
+    pdfBtn.addEventListener('click', async function () {
+      pdfBtn.disabled = true;
+      setStatus('Rendering…');
+      try {
+        var rendered = await renderToCanvas(3);
+        var imgData = rendered.canvas.toDataURL('image/png');
+        var jsPDF = window.jspdf.jsPDF;
+        var orientation = rendered.w >= rendered.h ? 'landscape' : 'portrait';
+        var doc = new jsPDF({ orientation: orientation, unit: 'pt', format: [rendered.w, rendered.h] });
+        doc.addImage(imgData, 'PNG', 0, 0, rendered.w, rendered.h);
+        var blob = doc.output('blob');
+        try {
+          await downloads.save({ filename: 'fig-5-1-market-making-pipeline.pdf', data: blob });
+          setStatus('Saved.');
+        } catch (err) {
+          setStatus(describeError(err));
+        }
+      } catch (e) {
+        setStatus('Could not render the PDF.');
+      } finally {
+        pdfBtn.disabled = false;
+      }
+    });
+  }
+
+  init();
+})();
+</script>
