@@ -4,6 +4,7 @@ __pycache__/
 venv/
 .env
 CLAUDE.md
+THESIS_CHAPTER_*_DRAFT.md
 *.egg-info/
 .pytest_cache/
 .ipynb_checkpoints/
