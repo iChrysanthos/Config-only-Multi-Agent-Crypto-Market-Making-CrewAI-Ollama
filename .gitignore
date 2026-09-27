@@ -5,6 +5,7 @@ venv/
 .env
 CLAUDE.md
 THESIS_CHAPTER_*_DRAFT.md
+scripts/project_memory.html
 *.egg-info/
 .pytest_cache/
 .ipynb_checkpoints/
