@@ -1,0 +1,350 @@
+<title>Quote vs Risk Deviation</title>
+<style>
+  :root {
+    --paper: #EEF1F2;
+    --panel: #FFFFFF;
+    --ink: #1B2126;
+    --muted: #5B646B;
+    --line: #D3D8DA;
+    --series-quote: #2a78d6;
+    --series-risk: #eb6834;
+    --limit: #A6462F;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #14181C;
+      --panel: #1B2126;
+      --ink: #E7EAEC;
+      --muted: #97A0A6;
+      --line: #2E363B;
+      --series-quote: #3987e5;
+      --series-risk: #d95926;
+      --limit: #D97A63;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #14181C;
+    --panel: #1B2126;
+    --ink: #E7EAEC;
+    --muted: #97A0A6;
+    --line: #2E363B;
+    --series-quote: #3987e5;
+    --series-risk: #d95926;
+    --limit: #D97A63;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+    padding: 32px 16px 56px;
+  }
+
+  main { max-width: 760px; margin: 0 auto; }
+
+  .kicker {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 11.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 6px;
+  }
+
+  h1 {
+    font-size: clamp(22px, 4vw, 28px);
+    font-weight: 700;
+    margin: 0 0 10px;
+    text-wrap: balance;
+    letter-spacing: -0.01em;
+  }
+
+  .deck {
+    max-width: 68ch;
+    color: var(--muted);
+    font-size: 14.5px;
+    line-height: 1.55;
+    margin: 0 0 24px;
+  }
+
+  .deck strong { color: var(--ink); font-weight: 600; }
+  .deck .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 13px; }
+
+  figure {
+    margin: 0;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--panel);
+    padding: 4px;
+  }
+
+  .chart-scroll { overflow-x: auto; border-radius: 7px; }
+  .chart-scroll svg { display: block; width: 680px; max-width: none; height: auto; }
+
+  figcaption {
+    font-size: 12.5px;
+    color: var(--muted);
+    padding: 12px 14px 6px;
+    border-top: 1px solid var(--line);
+    margin-top: 10px;
+    line-height: 1.5;
+  }
+  figcaption strong { color: var(--ink); }
+
+  details { margin-top: 16px; }
+  details summary {
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    padding: 4px 0;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    font-size: 12.5px;
+  }
+  th, td {
+    text-align: right;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--line);
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  th:first-child, td:first-child { text-align: left; font-family: "IBM Plex Sans", ui-sans-serif, sans-serif; }
+  th { color: var(--muted); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+
+  .export-bar {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+    padding: 10px 14px; border-top: 1px solid var(--line);
+  }
+  .export-bar button {
+    font-family: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+    font-size: 12.5px; font-weight: 500; padding: 6px 12px;
+    border: 1px solid var(--line); border-radius: 6px;
+    background: var(--panel); color: var(--ink); cursor: pointer;
+  }
+  .export-bar button:hover { border-color: var(--series-quote); }
+  .export-bar button:focus-visible { outline: 2px solid var(--series-quote); outline-offset: 1px; }
+  .export-bar button:disabled { opacity: 0.5; cursor: default; }
+  #exportStatus { font-size: 12px; color: var(--muted); }
+
+  text { font-family: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif; }
+  .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+
+<main>
+  <p class="kicker">Chapter 6 — figure draft</p>
+  <h1>Quote vs Risk Deviation</h1>
+  <p class="deck">
+    Mean absolute deviation of each stage's <strong>raw, pre-guardrail</strong> output from the
+    deterministic reference quote, across the three new backtest windows (mean of 2 runs each,
+    60 raw outputs per stage). Note the <span class="mono">log</span> y-axis — the Quote stage's
+    W3 error is roughly <strong>4,300&#215;</strong> larger than its own W1 error.
+  </p>
+
+  <figure>
+    <div class="chart-scroll">
+      <svg viewBox="0 0 680 460" role="img" aria-label="Grouped bar chart, log scale, comparing mean absolute mid-price deviation in basis points between the Quote agent's and Risk agent's raw pre-guardrail output across three windows. Risk stays under 1.2 basis points in every window. Quote is 6.6 bps in window 1, 52.6 bps in window 2, and 3004 bps in window 3 -- six times the risk.yaml price-sanity limit of 500 basis points, marked as a dashed reference line.">
+        <!-- gridlines (log decades) -->
+        <line x1="80" y1="368.93" x2="660" y2="368.93" stroke="var(--line)" stroke-width="1"/>
+        <line x1="80" y1="298.93" x2="660" y2="298.93" stroke="var(--line)" stroke-width="1"/>
+        <line x1="80" y1="228.93" x2="660" y2="228.93" stroke="var(--line)" stroke-width="1"/>
+        <line x1="80" y1="158.93" x2="660" y2="158.93" stroke="var(--line)" stroke-width="1"/>
+        <line x1="80" y1="88.93"  x2="660" y2="88.93"  stroke="var(--line)" stroke-width="1"/>
+        <text x="72" y="372.5" text-anchor="end" class="mono" font-size="10.5" fill="var(--muted)">0.1</text>
+        <text x="72" y="302.5" text-anchor="end" class="mono" font-size="10.5" fill="var(--muted)">1</text>
+        <text x="72" y="232.5" text-anchor="end" class="mono" font-size="10.5" fill="var(--muted)">10</text>
+        <text x="72" y="162.5" text-anchor="end" class="mono" font-size="10.5" fill="var(--muted)">100</text>
+        <text x="72" y="92.5"  text-anchor="end" class="mono" font-size="10.5" fill="var(--muted)">1000</text>
+        <text x="26" y="220" text-anchor="middle" font-size="11" fill="var(--muted)" transform="rotate(-90 26 220)">mean |mid dev| (bps, log scale)</text>
+
+        <!-- price_sanity.max_deviation_bps = 500 reference line -->
+        <line x1="80" y1="110" x2="660" y2="110" stroke="var(--limit)" stroke-width="1.3" stroke-dasharray="5 4"/>
+        <text x="90" y="104" text-anchor="start" font-size="10.5" fill="var(--limit)" font-weight="600">price_sanity limit — 500 bps</text>
+
+        <!-- baseline -->
+        <line x1="80" y1="390" x2="660" y2="390" stroke="var(--ink)" stroke-width="1.3"/>
+
+        <!-- W1 group (center x=177) -->
+        <rect x="121" y="241.5" width="48" height="148.5" rx="4" fill="var(--series-quote)"><title>Quote, W1: 6.61 bps</title></rect>
+        <text x="145" y="235" text-anchor="middle" class="mono" font-size="10.5" fill="var(--ink)">6.61</text>
+        <rect x="185" y="309.8" width="48" height="80.2" rx="4" fill="var(--series-risk)"><title>Risk, W1: 0.70 bps</title></rect>
+        <text x="209" y="303.3" text-anchor="middle" class="mono" font-size="10.5" fill="var(--ink)">0.70</text>
+        <text x="177" y="410" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">W1</text>
+        <text x="177" y="424" text-anchor="middle" font-size="10" fill="var(--muted)">05/06/2026</text>
+
+        <!-- W2 group (center x=370) -->
+        <rect x="314" y="178.5" width="48" height="211.5" rx="4" fill="var(--series-quote)"><title>Quote, W2: 52.60 bps</title></rect>
+        <text x="338" y="172" text-anchor="middle" class="mono" font-size="10.5" fill="var(--ink)">52.60</text>
+        <rect x="378" y="295.7" width="48" height="94.3" rx="4" fill="var(--series-risk)"><title>Risk, W2: 1.11 bps</title></rect>
+        <text x="402" y="289.2" text-anchor="middle" class="mono" font-size="10.5" fill="var(--ink)">1.11</text>
+        <text x="370" y="410" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">W2</text>
+        <text x="370" y="424" text-anchor="middle" font-size="10" fill="var(--muted)">25/06/2026</text>
+
+        <!-- W3 group (center x=563) -->
+        <rect x="507" y="55.5" width="48" height="334.5" rx="4" fill="var(--series-quote)"><title>Quote, W3: 3004.41 bps</title></rect>
+        <text x="531" y="49" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="var(--ink)">3004.41</text>
+        <rect x="571" y="384.46" width="48" height="5.54" rx="2" fill="var(--series-risk)"><title>Risk, W3: 0.06 bps</title></rect>
+        <text x="595" y="380" text-anchor="middle" class="mono" font-size="10.5" fill="var(--ink)">0.06</text>
+        <text x="563" y="410" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">W3</text>
+        <text x="563" y="424" text-anchor="middle" font-size="10" fill="var(--muted)">06/06/2026</text>
+
+        <!-- legend -->
+        <rect x="440" y="14" width="14" height="14" rx="3" fill="var(--series-quote)"/>
+        <text x="460" y="25" font-size="12" fill="var(--ink)">Quote agent</text>
+        <rect x="560" y="14" width="14" height="14" rx="3" fill="var(--series-risk)"/>
+        <text x="580" y="25" font-size="12" fill="var(--ink)">Risk agent</text>
+      </svg>
+    </div>
+    <figcaption>
+      <strong>Fig. 6.x —</strong> the Risk agent's raw output (before <span class="mono">clamp_quote</span>) stays
+      within ~1.1 bps of the reference mid in every window; the Quote agent's raw output ranges from 6.6 bps up to
+      a reproducible 3004 bps outlier in W3 (identical across both independent runs) — six times
+      <span class="mono">risk.yaml</span>'s own price-sanity limit. Bar length is log-scaled; exact values are
+      labeled on every bar.
+    </figcaption>
+    <div class="export-bar" id="exportBar" hidden>
+      <button type="button" id="downloadPng">Download as PNG</button>
+      <button type="button" id="downloadPdf">Download as PDF</button>
+      <span id="exportStatus" role="status" aria-live="polite"></span>
+    </div>
+  </figure>
+
+  <details>
+    <summary>Table view (all values)</summary>
+    <table>
+      <thead>
+        <tr><th>Window</th><th>Stage</th><th>Mean |mid dev| (bps)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>W1 (05/06/2026)</td><td>Quote</td><td>6.61</td></tr>
+        <tr><td>W1 (05/06/2026)</td><td>Risk</td><td>0.70</td></tr>
+        <tr><td>W2 (25/06/2026)</td><td>Quote</td><td>52.60</td></tr>
+        <tr><td>W2 (25/06/2026)</td><td>Risk</td><td>1.11</td></tr>
+        <tr><td>W3 (06/06/2026)</td><td>Quote</td><td>3004.41</td></tr>
+        <tr><td>W3 (06/06/2026)</td><td>Risk</td><td>0.06</td></tr>
+      </tbody>
+    </table>
+  </details>
+
+  <p class="deck" style="margin-top:16px;">
+    Source: <code class="mono">NEW_WINDOWS_METRICS.md</code>, <code class="mono">run_logs/new_window_w{1,2,3}_metrics.md</code>
+  </p>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+(function () {
+  var EXPORT_STYLE =
+    ':root{--paper:#EEF1F2;--panel:#FFFFFF;--ink:#1B2126;--muted:#5B646B;' +
+    '--line:#D3D8DA;--series-quote:#2a78d6;--series-risk:#eb6834;--limit:#A6462F;}' +
+    'text{font-family:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;}' +
+    '.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;' +
+    'font-variant-numeric:tabular-nums;}';
+
+  function buildExportSvg() {
+    var original = document.querySelector('.chart-scroll svg');
+    var clone = original.cloneNode(true);
+    var vb = original.viewBox.baseVal;
+    var w = vb.width, h = vb.height;
+
+    var styleEl = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+    styleEl.textContent = EXPORT_STYLE;
+    clone.insertBefore(styleEl, clone.firstChild);
+
+    var bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    bg.setAttribute('x', '0'); bg.setAttribute('y', '0');
+    bg.setAttribute('width', String(w)); bg.setAttribute('height', String(h));
+    bg.setAttribute('fill', '#FFFFFF');
+    clone.insertBefore(bg, clone.children[1] || null);
+
+    clone.setAttribute('width', String(w));
+    clone.setAttribute('height', String(h));
+    return { svgString: new XMLSerializer().serializeToString(clone), w: w, h: h };
+  }
+
+  function renderToCanvas(scale) {
+    return new Promise(function (resolve, reject) {
+      var built = buildExportSvg();
+      var svgBlob = new Blob([built.svgString], { type: 'image/svg+xml;charset=utf-8' });
+      var url = URL.createObjectURL(svgBlob);
+      var img = new Image();
+      img.onload = function () {
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.round(built.w * scale);
+        canvas.height = Math.round(built.h * scale);
+        var ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        resolve({ canvas: canvas, w: built.w, h: built.h });
+      };
+      img.onerror = function (e) { URL.revokeObjectURL(url); reject(e); };
+      img.src = url;
+    });
+  }
+
+  async function init() {
+    var downloads = null;
+    try { downloads = await window.claude.use('downloads'); } catch (e) { downloads = null; }
+    if (!downloads) return;
+
+    var bar = document.getElementById('exportBar');
+    var status = document.getElementById('exportStatus');
+    var pngBtn = document.getElementById('downloadPng');
+    var pdfBtn = document.getElementById('downloadPdf');
+    bar.hidden = false;
+
+    function setStatus(msg) { status.textContent = msg || ''; }
+    function describeError(err) {
+      if (!err || err.code === 'declined') return '';
+      if (err.code === 'too_large') return 'That file is too large to save here.';
+      return 'Could not save the file (' + (err.code || 'unknown error') + ').';
+    }
+
+    pngBtn.addEventListener('click', async function () {
+      pngBtn.disabled = true;
+      setStatus('Rendering…');
+      try {
+        var rendered = await renderToCanvas(3);
+        rendered.canvas.toBlob(async function (blob) {
+          try {
+            await downloads.save({ filename: 'fig-6-x-quote-vs-risk-deviation.png', data: blob });
+            setStatus('Saved.');
+          } catch (err) { setStatus(describeError(err)); }
+          finally { pngBtn.disabled = false; }
+        }, 'image/png');
+      } catch (e) { setStatus('Could not render the image.'); pngBtn.disabled = false; }
+    });
+
+    pdfBtn.addEventListener('click', async function () {
+      pdfBtn.disabled = true;
+      setStatus('Rendering…');
+      try {
+        var rendered = await renderToCanvas(3);
+        var imgData = rendered.canvas.toDataURL('image/png');
+        var jsPDF = window.jspdf.jsPDF;
+        var orientation = rendered.w >= rendered.h ? 'landscape' : 'portrait';
+        var doc = new jsPDF({ orientation: orientation, unit: 'pt', format: [rendered.w, rendered.h] });
+        doc.addImage(imgData, 'PNG', 0, 0, rendered.w, rendered.h);
+        var blob = doc.output('blob');
+        try {
+          await downloads.save({ filename: 'fig-6-x-quote-vs-risk-deviation.pdf', data: blob });
+          setStatus('Saved.');
+        } catch (err) { setStatus(describeError(err)); }
+      } catch (e) { setStatus('Could not render the PDF.'); }
+      finally { pdfBtn.disabled = false; }
+    });
+  }
+
+  init();
+})();
+</script>
