@@ -6,6 +6,7 @@ venv/
 CLAUDE.md
 THESIS_CHAPTER_*_DRAFT.md
 scripts/project_memory.html
+NOTES_PRIVATE.md
 *.egg-info/
 .pytest_cache/
 .ipynb_checkpoints/
