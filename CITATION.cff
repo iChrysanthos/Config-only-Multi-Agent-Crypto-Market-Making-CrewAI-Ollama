@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use this software or build on this work, please cite the master's thesis below."
+title: "Config-only Multi-Agent Crypto Market Making with CrewAI and Ollama"
+type: software
+authors:
+  - family-names: Spyrou
+    given-names: Chrysanthos
+    orcid: "https://orcid.org/0009-0005-9620-2209"
+repository-code: "https://github.com/iChrysanthos/Config-only-Multi-Agent-Crypto-Market-Making-CrewAI-Ollama"
+license: MIT
+date-released: "2026-12-05"
+keywords:
+  - multi-agent systems
+  - large language models
+  - algorithmic market making
+  - CrewAI
+  - Ollama
+  - guardrails
+preferred-citation:
+  type: thesis
+  thesis-type: "Master's thesis"
+  title: "Config-only Multi-Agent Crypto Market Making with CrewAI and Ollama"
+  authors:
+    - family-names: Spyrou
+      given-names: Chrysanthos
+      orcid: "https://orcid.org/0009-0005-9620-2209"
+  institution:
+    name: "Cyprus University of Technology"
+    city: Limassol
+    country: CY
+  year: 2026
+  month: 12
+  url: "https://github.com/iChrysanthos/Config-only-Multi-Agent-Crypto-Market-Making-CrewAI-Ollama"
