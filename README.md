@@ -1,5 +1,7 @@
 # Config-only Multi-Agent Crypto Market Making (CrewAI + Ollama)
 
+**English** | [Ελληνικά](README.el.md)
+
 MSc project: a config-only, paper-trading market-making pipeline where agent
 roles, tasks, prompts and risk limits live in YAML (`src/config/`), and
 CrewAI orchestrates them against a locally running Ollama model. See
