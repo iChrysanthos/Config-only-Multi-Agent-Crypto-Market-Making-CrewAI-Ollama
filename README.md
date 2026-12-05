@@ -189,3 +189,11 @@ data/                # committed dataset; regenerate/extend with the two scripts
   snapshots/*.jsonl
 run_logs/            # archived raw metrics from each individual backtest run
 ```
+
+## License
+
+Released under the [MIT License](LICENSE). Copyright © 2026 Chrysanthos Spyrou.
+
+## Disclaimer
+
+This is a research and educational project. It runs paper trading only and never places real orders on any exchange. Nothing in this repository is financial or investment advice, and the software is provided "as is", without warranty of any kind.
