@@ -6,6 +6,7 @@
 [![Data](https://img.shields.io/badge/Data-Binance%20BTCUSDT%201m-F0B90B)](https://data.binance.vision/)
 ![Trading](https://img.shields.io/badge/Trading-Paper%20only-E67E22)
 ![MSc Thesis](https://img.shields.io/badge/MSc%20Thesis-Cyprus%20University%20of%20Technology-2E7D32)
+[![License](https://img.shields.io/badge/License-MIT-4CAF50)](LICENSE)
 
 [![English](https://img.shields.io/badge/-English-6E7781?style=for-the-badge)](README.md)
 [![Ελληνικά](https://img.shields.io/badge/-%CE%95%CE%9B%CE%9B%CE%97%CE%9D%CE%99%CE%9A%CE%91-0969DA?style=for-the-badge)](README.el.md)
