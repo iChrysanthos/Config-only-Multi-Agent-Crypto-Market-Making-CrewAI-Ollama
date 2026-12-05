@@ -3,8 +3,7 @@
 MSc project: a config-only, paper-trading market-making pipeline where agent
 roles, tasks, prompts and risk limits live in YAML (`src/config/`), and
 CrewAI orchestrates them against a locally running Ollama model. See
-`Assignment_Brief_CrewAI_Ollama.pdf` and `TIMELINE.md` for scope and
-schedule.
+`TIMELINE.md` for the schedule.
 
 ## 1. Set up the environment
 

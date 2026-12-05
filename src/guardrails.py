@@ -11,7 +11,7 @@ cause -- `quoting_guardrail` below tests that hypothesis directly.
 
 Simulation/Report are still not exercised by the current backtest
 experiments (run_baseline.py / run_agentic_backtest.py replace them with
-Python) -- see CLAUDE.md.
+Python).
 """
 
 import json
