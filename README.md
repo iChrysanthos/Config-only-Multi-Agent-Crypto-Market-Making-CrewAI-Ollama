@@ -7,7 +7,8 @@
 ![Trading](https://img.shields.io/badge/Trading-Paper%20only-E67E22)
 ![MSc Thesis](https://img.shields.io/badge/MSc%20Thesis-Cyprus%20University%20of%20Technology-2E7D32)
 
-**English** | [Ελληνικά](README.el.md)
+[![English](https://img.shields.io/badge/-English-0969DA?style=for-the-badge)](README.md)
+[![Ελληνικά](https://img.shields.io/badge/-%CE%95%CE%9B%CE%9B%CE%97%CE%9D%CE%99%CE%9A%CE%91-6E7781?style=for-the-badge)](README.el.md)
 
 MSc project: a config-only, paper-trading market-making pipeline where agent
 roles, tasks, prompts and risk limits live in YAML (`src/config/`), and

@@ -7,7 +7,8 @@
 ![Trading](https://img.shields.io/badge/Trading-Paper%20only-E67E22)
 ![MSc Thesis](https://img.shields.io/badge/MSc%20Thesis-Cyprus%20University%20of%20Technology-2E7D32)
 
-[English](README.md) | **Ελληνικά**
+[![English](https://img.shields.io/badge/-English-6E7781?style=for-the-badge)](README.md)
+[![Ελληνικά](https://img.shields.io/badge/-%CE%95%CE%9B%CE%9B%CE%97%CE%9D%CE%99%CE%9A%CE%91-0969DA?style=for-the-badge)](README.el.md)
 
 Μεταπτυχιακή εργασία: ένα σύστημα market making σε paper trading (χωρίς πραγματικές συναλλαγές), όπου οι ρόλοι των agents, οι εργασίες, τα prompts και τα όρια κινδύνου βρίσκονται σε αρχεία YAML (`src/config/`). Το CrewAI τα συντονίζει με ένα μοντέλο Ollama που τρέχει τοπικά. Το χρονοδιάγραμμα είναι στο `TIMELINE.md`.
 
