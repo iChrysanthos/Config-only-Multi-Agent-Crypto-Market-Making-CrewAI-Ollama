@@ -1,5 +1,12 @@
 # Config-only Multi-Agent Crypto Market Making (CrewAI + Ollama)
 
+[![Language](https://img.shields.io/badge/Language-Python%203.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Framework](https://img.shields.io/badge/Framework-CrewAI-FF5A50)](https://www.crewai.com/)
+[![LLM](https://img.shields.io/badge/LLM-Ollama%20(llama3.2)-6E40C9)](https://ollama.com/)
+[![Data](https://img.shields.io/badge/Data-Binance%20BTCUSDT%201m-F0B90B)](https://data.binance.vision/)
+![Trading](https://img.shields.io/badge/Trading-Paper%20only-E67E22)
+![MSc Thesis](https://img.shields.io/badge/MSc%20Thesis-Cyprus%20University%20of%20Technology-2E7D32)
+
 [English](README.md) | **Ελληνικά**
 
 Μεταπτυχιακή εργασία: ένα σύστημα market making σε paper trading (χωρίς πραγματικές συναλλαγές), όπου οι ρόλοι των agents, οι εργασίες, τα prompts και τα όρια κινδύνου βρίσκονται σε αρχεία YAML (`src/config/`). Το CrewAI τα συντονίζει με ένα μοντέλο Ollama που τρέχει τοπικά. Το χρονοδιάγραμμα είναι στο `TIMELINE.md`.
